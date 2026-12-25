@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#d94a3f">
+  <meta name="description" content="A pocket-sized scientific calculator with a retro creature field-guide interface.">
+  <title>Field Lab — Scientific Calculator</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      color: #23322c;
+      background: #f2eddb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --ink: #23322c;
+      --paper: #fffdf3;
+      --red: #d94a3f;
+      --red-dark: #a9322d;
+      --green: #67b885;
+      --muted: #78847b;
+      --line: #dfdbc9;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 32px 18px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 15% 16%, #e8dfc7 0 2px, transparent 3px),
+        radial-gradient(circle at 83% 78%, #e8dfc7 0 2px, transparent 3px),
+        #f2eddb;
+      background-size: 34px 34px;
+    }
+
+    .unit {
+      width: min(100%, 520px);
+      padding: 20px;
+      border: 2px solid var(--red-dark);
+      border-radius: 30px;
+      background: var(--red);
+      box-shadow: 0 16px 0 #bd3b33, 0 24px 44px #4c392b26;
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 2px 4px 16px;
+      color: white;
+    }
+
+    .lens {
+      width: 42px;
+      height: 42px;
+      flex: 0 0 auto;
+      border: 4px solid #fff4d5;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #e9fff5 0 10%, #81d8cb 11% 42%, #3b8c91 43% 100%);
+      box-shadow: 0 0 0 3px #8f2825;
+    }
+
+    .topline p, .topline h1 { margin: 0; }
+    .eyebrow { font-size: .68rem; font-weight: 800; letter-spacing: .16em; opacity: .8; }
+    h1 { margin-top: 2px !important; font-size: 1.25rem; letter-spacing: .04em; }
+    .serial { margin-left: auto; align-self: flex-start; font: 700 .68rem/1.5 monospace; opacity: .82; }
+
+    .screen {
+      padding: 24px;
+      border: 8px solid #2e3934;
+      border-radius: 18px;
+      background: var(--paper);
+      box-shadow: inset 0 2px 8px #00000012;
+    }
+
+    .screen-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .screen-head strong { font-size: .75rem; letter-spacing: .12em; }
+    .ready { display: flex; align-items: center; gap: 7px; color: #54705d; font: 700 .68rem monospace; }
+    .ready::before { width: 8px; height: 8px; border-radius: 50%; background: var(--green); content: ""; }
+
+    .intro { margin: 16px 0 22px; color: #657269; font-size: .9rem; line-height: 1.5; }
+
+    form { display: grid; gap: 16px; }
+    label { display: grid; gap: 7px; color: #44534a; font-size: .8rem; font-weight: 800; }
+    input, select {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 13px;
+      border: 1px solid #d5d4c7;
+      border-radius: 9px;
+      outline: none;
+      background: #fff;
+      color: var(--ink);
+      font: 500 1rem "Trebuchet MS", "Segoe UI", sans-serif;
+    }
+
+    input:focus, select:focus { border-color: #3b8c6b; box-shadow: 0 0 0 3px #3b8c6b26; }
+    .number-fields { display: grid; gap: 14px; }
+    .number-fields.single { grid-template-columns: 1fr; }
+    .hidden { display: none; }
+
+    button {
+      min-height: 50px;
+      border: 0;
+      border-radius: 10px;
+      background: #315d49;
+      color: #fff;
+      cursor: pointer;
+      font: 800 .88rem "Trebuchet MS", "Segoe UI", sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      box-shadow: 0 4px 0 #234335;
+    }
+
+    button:hover { background: #274c3a; }
+    button:active { transform: translateY(2px); box-shadow: 0 2px 0 #234335; }
+    button:focus-visible { outline: 3px solid #e4ab45; outline-offset: 3px; }
+
+    .result {
+      min-height: 106px;
+      margin-top: 20px;
+      padding: 15px 16px;
+      border: 1px solid #d5dfd1;
+      border-radius: 12px;
+      background: #eff5e9;
+    }
+
+    .result.error { border-color: #e7b5a9; background: #fff0e9; }
+    .result-label { color: #728078; font: 800 .67rem monospace; letter-spacing: .13em; }
+    #result { overflow-wrap: anywhere; margin: 6px 0 2px; font-size: clamp(1.45rem, 6vw, 2rem); font-weight: 800; }
+    #result-detail { margin: 0; color: #68776d; font-size: .78rem; }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 19px 6px 0;
+      color: #fff7e2;
+      font: 700 .64rem monospace;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .controls span:last-child { opacity: .76; }
+    .footnote { margin: 25px 0 0; color: #68766d; text-align: center; font-size: .73rem; }
+
+    @media (min-width: 460px) {
+      .number-fields { grid-template-columns: 1fr 1fr; }
+      .number-fields.single { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 390px) {
+      .unit { padding: 14px; border-radius: 24px; }
+      .screen { padding: 17px; border-width: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="unit">
+    <header class="topline">
+      <span class="lens" aria-hidden="true"></span>
+      <div>
+        <p class="eyebrow">FIELD GUIDE // LAB 01</p>
+        <h1>Field Lab Calculator</h1>
+      </div>
+      <span class="serial">FL-001</span>
+    </header>
+
+    <section class="screen" aria-labelledby="screen-title">
+      <div class="screen-head">
+        <strong id="screen-title">RESEARCH CONSOLE</strong>
+        <span class="ready">SYSTEM READY</span>
+      </div>
+      <p class="intro">Run a quick calculation while you’re out in the field. Choose an operation and enter your measurements.</p>
+
+      <form id="calculator-form">
+        <label for="operation">Operation
+          <select id="operation" name="operation">
+            <optgroup label="Basic operations">
+              <option value="add">Add (+)</option>
+              <option value="subtract">Subtract (−)</option>
+              <option value="multiply">Multiply (×)</option>
+              <option value="divide">Divide (÷)</option>
+              <option value="power">Power (xʸ)</option>
+            </optgroup>
+            <optgroup label="Single-value functions">
+              <option value="sqrt">Square root (√x)</option>
+              <option value="ln">Natural logarithm (ln)</option>
+              <option value="log10">Common logarithm (log₁₀)</option>
+              <option value="sin">Sine (sin)</option>
+              <option value="cos">Cosine (cos)</option>
+              <option value="tan">Tangent (tan)</option>
+              <option value="asin">Inverse sine (sin⁻¹)</option>
+              <option value="acos">Inverse cosine (cos⁻¹)</option>
+              <option value="atan">Inverse tangent (tan⁻¹)</option>
+            </optgroup>
+            <optgroup label="Constants">
+              <option value="pi">Pi (π)</option>
+              <option value="e">Euler’s number (e)</option>
+            </optgroup>
+          </select>
+        </label>
+
+        <div id="number-fields" class="number-fields">
+          <label id="first-field" for="first-number"><span id="first-number-label">First number</span>
+            <input id="first-number" name="first-number" type="number" step="any" inputmode="decimal" placeholder="e.g. 12">
+          </label>
+          <label id="second-field" for="second-number">Second number
+            <input id="second-number" name="second-number" type="number" step="any" inputmode="decimal" placeholder="e.g. 4">
+          </label>
+        </div>
+
+        <button type="submit">Calculate</button>
+      </form>
+
+      <section id="result-panel" class="result" aria-live="polite" aria-atomic="true">
+        <span class="result-label">READING</span>
+        <p id="result">Awaiting calculation</p>
+        <p id="result-detail">Enter a value above to see your answer.</p>
+      </section>
+    </section>
+
+    <footer class="controls">
+      <span>FIELD NOTES · POCKET SERIES</span>
+      <span>MEASURE · EXPLORE · LEARN</span>
+    </footer>
+    <p class="footnote">A small tool for curious minds.</p>
+  </main>
+
+  <script>
+    const form = document.querySelector("#calculator-form");
+    const operation = document.querySelector("#operation");
+    const numberFields = document.querySelector("#number-fields");
+    const firstField = document.querySelector("#first-field");
+    const secondField = document.querySelector("#second-field");
+    const firstNumberLabel = document.querySelector("#first-number-label");
+    const firstNumber = document.querySelector("#first-number");
+    const secondNumber = document.querySelector("#second-number");
+    const resultPanel = document.querySelector("#result-panel");
+    const resultOutput = document.querySelector("#result");
+    const resultDetail = document.querySelector("#result-detail");
+
+    const binaryOperations = new Set(["add", "subtract", "multiply", "divide", "power"]);
+    const unaryOperations = new Set(["sqrt", "ln", "log10", "sin", "cos", "tan", "asin", "acos", "atan"]);
+
+    function formatNumber(value) {
+      if (Object.is(value, -0)) return "0";
+      return Number.isInteger(value) ? value.toLocaleString("en-US") : Number(value.toPrecision(12)).toString();
+    }
+
+    function updateFields() {
+      const selected = operation.value;
+      const isBinary = binaryOperations.has(selected);
+      const isUnary = unaryOperations.has(selected);
+      numberFields.classList.toggle("hidden", !isBinary && !isUnary);
+      numberFields.classList.toggle("single", isUnary);
+      secondField.hidden = !isBinary;
+      firstField.hidden = !isBinary && !isUnary;
+      firstNumber.required = isBinary || isUnary;
+      secondNumber.required = isBinary;
+      firstNumberLabel.textContent = isBinary ? "First number" : "Number";
+
+      resultPanel.classList.remove("error");
+      resultOutput.textContent = "Awaiting calculation";
+      resultDetail.textContent = isBinary || isUnary
+        ? "Enter a value above to see your answer."
+        : "A mathematical constant, ready when you are.";
+    }
+
+    function calculate(name, x, y) {
+      switch (name) {
+        case "add": return x + y;
+        case "subtract": return x - y;
+        case "multiply": return x * y;
+        case "divide":
+          if (y === 0) throw new Error("Cannot divide by zero.");
+          return x / y;
+        case "power": return x ** y;
+        case "sqrt":
+          if (x < 0) throw new Error("Square root needs a number greater than or equal to 0.");
+          return Math.sqrt(x);
+        case "ln":
+        case "log10":
+          if (x <= 0) throw new Error("Logarithms need a number greater than 0.");
+          return name === "ln" ? Math.log(x) : Math.log10(x);
+        case "sin": return Math.sin(x * Math.PI / 180);
+        case "cos": return Math.cos(x * Math.PI / 180);
+        case "tan": return Math.tan(x * Math.PI / 180);
+        case "asin":
+        case "acos":
+          if (x < -1 || x > 1) throw new Error("Inverse sine and cosine need a value from −1 to 1.");
+          return (name === "asin" ? Math.asin(x) : Math.acos(x)) * 180 / Math.PI;
+        case "atan": return Math.atan(x) * 180 / Math.PI;
+        case "e": return Math.E;
+        case "pi": return Math.PI;
+        default: throw new Error("Choose a valid function.");
+      }
+    }
+
+    operation.addEventListener("change", updateFields);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = operation.value;
+      const needsFirst = binaryOperations.has(name) || unaryOperations.has(name);
+      const needsSecond = binaryOperations.has(name);
+
+      if (needsFirst && firstNumber.value.trim() === "") {
+        showError("Enter a number to continue.");
+        firstNumber.focus();
+        return;
+      }
+      if (needsSecond && secondNumber.value.trim() === "") {
+        showError("Enter a second number to continue.");
+        secondNumber.focus();
+        return;
+      }
+
+      const x = needsFirst ? firstNumber.valueAsNumber : undefined;
+      const y = needsSecond ? secondNumber.valueAsNumber : undefined;
+      if ((needsFirst && !Number.isFinite(x)) || (needsSecond && !Number.isFinite(y))) {
+        showError("Enter a valid, finite number.");
+        return;
+      }
+
+      try {
+        const answer = calculate(name, x, y);
+        if (!Number.isFinite(answer)) throw new Error("The result is too large to display.");
+        resultPanel.classList.remove("error");
+        resultOutput.textContent = formatNumber(answer);
+        resultDetail.textContent = name === "asin" || name === "acos" || name === "atan"
+          ? "Answer in degrees"
+          : name === "sin" || name === "cos" || name === "tan"
+            ? "Angle entered in degrees"
+            : "Calculation complete";
+      } catch (error) {
+        showError(error.message);
+      }
+    });
+
+    function showError(message) {
+      resultPanel.classList.add("error");
+      resultOutput.textContent = "Check your input";
+      resultDetail.textContent = message;
+    }
+
+    updateFields();
+  </script>
+</body>
+</html>
